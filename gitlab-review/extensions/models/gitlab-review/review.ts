@@ -352,7 +352,7 @@ mutation updateNote($id: NoteID!, $body: String!) {
 /** GitLab MR review model — fetch diffs, draft reviews, post comments via GraphQL (REST fallback for diffs & approvals). */
 export const model = {
   type: "@webframp/gitlab-review",
-  version: "2026.11.03.1",
+  version: "2026.12.09.1",
   globalArguments: GlobalArgsSchema,
   upgrades: [
     {
@@ -464,6 +464,12 @@ export const model = {
     {
       toVersion: "2026.11.03.1",
       description: "No schema changes — dependency/license maintenance bump",
+      upgradeAttributes: (old: Record<string, unknown>) => old,
+    },
+    {
+      toVersion: "2026.12.09.1",
+      description:
+        "Additive: new headSha, lineCommentDraft, discussionReply, discussions, and approvals resources, no changes to existing resources",
       upgradeAttributes: (old: Record<string, unknown>) => old,
     },
   ],

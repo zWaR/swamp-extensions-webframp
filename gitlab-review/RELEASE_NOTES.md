@@ -1,3 +1,29 @@
+## 2026.12.09.1
+
+**Added:** Methods for review follow-up and for editing line comments at an
+approval gate, in a new `inline.ts` model file:
+
+- `get_head_sha` returns the MR's current head, base, and start SHAs. Use the
+  head SHA as `expectedHeadSha` for `post_inline_review`, which had no way to
+  obtain it.
+- `analyze_line_comments` and `edit_line_comments` store and revise a draft of
+  file/line comments, like `analyze` and `edit_draft` do for the review body.
+- `post_line_comments` posts that draft through `post_inline_review`. It reads
+  the draft and head SHA by instance name, so edits made while a workflow waits
+  at a manual approval step are picked up after resume. An empty draft posts
+  nothing.
+- `reply_to_discussion` replies to an existing thread and optionally resolves or
+  reopens it. It skips a reply whose body was already posted to that thread.
+- `get_discussions` reads every thread on an MR (all pages) with notes, authors,
+  resolved state, and position, optionally narrowed to given note IDs.
+- `get_approvals` reads who approved an MR and which user the token belongs to.
+- `check_draft_ready` fails while the review draft is empty or still a
+  placeholder, so a resumed workflow cannot post placeholder text.
+
+**Upgrade note:** Additive only. New resources: `headSha`, `lineCommentDraft`,
+`discussionReply`, `discussions`, `approvals`. Existing resources and methods
+are unchanged. The model version moves to 2026.12.09.1 with an identity upgrade.
+
 ## 2026.11.03.1
 
 **Changed:** Bump zod 4.6.5 → 4.6.7

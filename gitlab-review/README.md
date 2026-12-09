@@ -41,17 +41,26 @@ globalArguments:
 
 ## Methods
 
-| Method              | Description                                          | Inputs                                                                  |
-| ------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
-| `get_mr_diff`       | Fetch MR metadata and file diffs                     | `project`, `iid`                                                        |
-| `analyze`           | Store a review draft                                 | `project`, `iid`, `body`                                                |
-| `edit_draft`        | Revise draft (new version, history retained)         | `project`, `iid`, `body`                                                |
-| `update_review`     | Edit an existing MR comment in place                 | `project`, `iid`, `noteId`                                              |
-| `approve_mr`        | Approve MR without commenting                        | `project`, `iid`                                                        |
-| `unapprove_mr`      | Remove approval (request changes)                    | `project`, `iid`                                                        |
-| `post_review`       | Post draft as comment, optionally approve            | `project`, `iid`, `action?`                                             |
-| `post_line_comment` | Post a comment positioned on a file/line in the diff | `project`, `iid`, `body`, `newPath`, `newLine?`, `oldPath?`, `oldLine?` |
-| `post_discussion`   | Open a general resolvable thread (no diff position)  | `project`, `iid`, `body`                                                |
+| Method                  | Description                                            | Inputs                                                                  |
+| ----------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `get_mr_diff`           | Fetch MR metadata and file diffs                       | `project`, `iid`                                                        |
+| `analyze`               | Store a review draft                                   | `project`, `iid`, `body`                                                |
+| `edit_draft`            | Revise draft (new version, history retained)           | `project`, `iid`, `body`                                                |
+| `update_review`         | Edit an existing MR comment in place                   | `project`, `iid`, `noteId`                                              |
+| `approve_mr`            | Approve MR without commenting                          | `project`, `iid`                                                        |
+| `unapprove_mr`          | Remove approval (request changes)                      | `project`, `iid`                                                        |
+| `post_review`           | Post draft as comment, optionally approve              | `project`, `iid`, `action?`                                             |
+| `post_line_comment`     | Post a comment positioned on a file/line in the diff   | `project`, `iid`, `body`, `newPath`, `newLine?`, `oldPath?`, `oldLine?` |
+| `post_discussion`       | Open a general resolvable thread (no diff position)    | `project`, `iid`, `body`                                                |
+| `post_inline_review`    | Post SHA-bound, changed-line-validated inline comments | `project`, `iid`, `expectedHeadSha`, `comments`, `action`               |
+| `get_head_sha`          | Fetch the MR's head/base/start SHAs                    | `project`, `iid`                                                        |
+| `analyze_line_comments` | Store a draft of file/line comments                    | `project`, `iid`, `comments`                                            |
+| `edit_line_comments`    | Replace the line-comment draft (new version)           | `project`, `iid`, `comments`                                            |
+| `post_line_comments`    | Post the line-comment draft via `post_inline_review`   | `project`, `iid`, `action`                                              |
+| `reply_to_discussion`   | Reply to a thread, optionally resolve or reopen it     | `project`, `iid`, `discussionId`, `body`, `resolved?`                   |
+| `get_discussions`       | Read all threads with notes and resolved state         | `project`, `iid`, `noteIds?`                                            |
+| `get_approvals`         | Read approvers and the token's username                | `project`, `iid`                                                        |
+| `check_draft_ready`     | Fail while the review draft is empty or a placeholder  | `project`, `iid`, `placeholder?`                                        |
 
 The `action` parameter on `post_review` accepts: `comment` (default), `approve`,
 or `request_changes`.
@@ -78,15 +87,36 @@ duplicate. Two cases still can:
 Posting an identical body twice on purpose is not possible while the record is
 retained (30 days).
 
+`post_line_comments` posts the stored `lineCommentDraft` through
+`post_inline_review` at the SHA recorded by `get_head_sha`, so run
+`get_mr_diff`, `get_head_sha`, and `analyze_line_comments` first. It reads the
+draft by instance name rather than through workflow inputs, so a draft revised
+with `edit_line_comments` while a workflow waits at a manual approval step is
+the one that gets posted. An empty draft posts nothing. `check_draft_ready`
+reads `reviewDraft` the same way and fails while the body is empty or equals
+`placeholder`, so a workflow can stop before `post_review` posts placeholder
+text.
+
+`reply_to_discussion` skips posting when the same body is already recorded as
+the reply to that thread, then applies `resolved` if it is set.
+`get_discussions` is read-only; with `noteIds` it keeps only the threads that
+contain those notes and fails if any note is missing.
+
 ## Resources
 
-| Resource           | Description                          | Retention        |
-| ------------------ | ------------------------------------ | ---------------- |
-| `mrDiff`           | MR metadata and file diffs           | 7d, 5 versions   |
-| `reviewDraft`      | Draft comment (editable)             | 7d, 10 versions  |
-| `reviewPosted`     | Record of posted comments            | 30d, 5 versions  |
-| `lineComment`      | Record of diff-positioned comments   | 30d, 20 versions |
-| `discussionThread` | Record of general resolvable threads | 30d, 20 versions |
+| Resource           | Description                           | Retention             |
+| ------------------ | ------------------------------------- | --------------------- |
+| `mrDiff`           | MR metadata and file diffs            | 7d, 5 versions        |
+| `reviewDraft`      | Draft comment (editable)              | 7d, 10 versions       |
+| `reviewPosted`     | Record of posted comments             | 30d, 5 versions       |
+| `lineComment`      | Record of diff-positioned comments    | 30d, 20 versions      |
+| `discussionThread` | Record of general resolvable threads  | 30d, 20 versions      |
+| `inlineReview`     | SHA-bound inline review evidence      | 30d, 20 versions      |
+| `headSha`          | MR head/base/start SHAs               | workflow, 5 versions  |
+| `lineCommentDraft` | Draft file/line comments (editable)   | workflow, 10 versions |
+| `discussionReply`  | Record of replies to existing threads | 7d, 10 versions       |
+| `discussions`      | Snapshot of an MR's threads           | 7d, 10 versions       |
+| `approvals`        | Approvers and the token's username    | 7d, 10 versions       |
 
 The `reviewDraft` retains 10 versions. Compare drafts before approving:
 
